@@ -1,0 +1,51 @@
+version: '3.8'
+services:
+  midscene-core:
+    build:
+      context: .
+      dockerfile: Dockerfile.core
+    environment:
+      - NODE_ENV=production
+      - MIDSCENE_MODEL_PROVIDER=${MODEL_PROVIDER:-openai}
+      - MIDSCENE_API_KEY=${API_KEY}
+    volumes:
+      - ./packages/core:/app/packages/core
+      - ./packages/shared:/app/packages/shared
+    networks:
+      - midscene-network
+
+  midscene-web:
+    build:
+      context: ./apps/site
+      dockerfile: Dockerfile.web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - midscene-core
+    networks:
+      - midscene-network
+
+  midscene-android:
+    build:
+      context: ./packages/android
+      dockerfile: Dockerfile.android
+    privileged: true
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    volumes:
+      - ./packages/android:/app
+    networks:
+      - midscene-network
+
+  midscene-ios:
+    build:
+      context: ./packages/ios
+      dockerfile: Dockerfile.ios
+    environment:
+      - IOS_DEVICE_ID=${IOS_DEVICE_ID}
+    networks:
+      - midscene-network
+
+networks:
+  midscene-network:
+    driver: bridge
